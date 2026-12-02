@@ -88,6 +88,8 @@
 验证顺序：`Actions` → 手动 `Run workflow` 跑一次「每日更新学区数据」，日志里应出现 `[OK] pd_primary …`；再跑一次「部署到 GitHub Pages」，等 1–2 分钟打开站点，随便搜一个小区看是否有结果。
 
 > 站点只部署 `index.html` + `data/`（workflow 里先拷到 `dist` 再上传），源码脚本不会被发布到页面上。
+
+> 部署日志出现 `Get Pages site failed ... Not Found`：说明仓库还没启用 Pages。请到 `Settings → Pages → Source` 选 **GitHub Actions**（这一步 `GITHUB_TOKEN` 代替不了，必须手动设置）。若不想手动设置，可添加仓库 Secret `PAGES_ENABLE_TOKEN`（PAT，需 `repo` 或 `pages:write` 权限），工作流会用它在 `configure-pages` 中自动启用；未启用且无该 Secret 时，检查步骤会直接给出这条提示，而不是抛出 Octokit 异常。
 > GitHub 的定时任务在整点附近可能延迟 10～60 分钟，属正常；海外 runner 抓国内政府网站偶发超时，日志显示 `[WARN] 沿用上次数据` 时数据不会被破坏，只是当天没更新，必要时把 `scripts/fetch_data.py` 里的 `retries` 调大。
 
 > 若 Actions 抓取国内政府网站超时（海外 runner 偶发），日志会显示 `[WARN] 沿用上次数据`——此时数据不会被破坏，只是当天没更新。必要时可在 `scripts/fetch_data.py` 里把 `retries` 调大。
