@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>上海学区速查 · 小区对口学校</title>
+<meta name="description" content="输入小区名或门牌，查询上海对口小学与初中。数据来自各区教育局官方公示，每日自动更新。">
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1a1d24; --sub:#6b7280; --line:#e6e8ec;
+    --brand:#1f4e79; --brand2:#2f7ab8; --warn:#8a5a00; --warnbg:#fff8e6;
+    --pri:#e8f1fa; --pri2:#cfe3f5;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:15px;line-height:1.55;}
+  .wrap{max-width:780px;margin:0 auto;padding:18px 16px 40px}
+  header{padding:6px 2px 10px}
+  h1{font-size:21px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{color:var(--sub);font-size:13px}
+  .tabs{display:flex;gap:8px;margin:14px 0 12px}
+  .tab{flex:1;text-align:center;padding:10px 8px;border-radius:10px;background:#fff;border:1px solid var(--line);
+    font-size:14px;color:var(--sub);cursor:pointer;transition:.18s}
+  .tab.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+  .searchbox{position:relative;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px 6px 12px;
+    display:flex;align-items:center;gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .searchbox input{flex:1;border:0;outline:0;font-size:16px;padding:9px 0;background:transparent;color:var(--ink)}
+  .searchbox input::placeholder{color:#a2a8b4}
+  .clear{border:0;background:#f0f2f5;color:var(--sub);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+  .hint{color:var(--sub);font-size:12.5px;margin:10px 2px 0;line-height:1.6}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .chip{font-size:12.5px;padding:5px 10px;border-radius:999px;background:var(--pri);color:var(--brand);cursor:pointer;border:1px solid var(--pri2)}
+  .meta-row{display:flex;justify-content:space-between;align-items:center;margin:18px 2px 8px}
+  .meta-row .count{font-size:12.5px;color:var(--sub)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 14px 12px;margin-bottom:12px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04)}
+  .card h3{margin:0 0 4px;font-size:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .badge{font-size:11.5px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--pri);color:var(--brand);border:1px solid var(--pri2)}
+  .badge.g{background:#eef8f0;color:#1f6b37;border-color:#cfe9d6}
+  .loc{font-size:12.5px;color:var(--sub);margin-bottom:10px}
+  .row{display:flex;gap:10px;padding:8px 0;border-top:1px dashed var(--line)}
+  .row:first-of-type{border-top:0}
+  .lv{flex:0 0 44px;font-size:12px;color:#fff;border-radius:6px;text-align:center;padding:2px 0;height:22px;line-height:18px;margin-top:1px}
+  .lv.p{background:var(--brand2)}
+  .lv.j{background:#7a5ea8}
+  .sch{font-weight:600;font-size:14.5px}
+  .note{font-size:12px;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:2px 6px;display:inline-block;margin-top:4px}
+  .addr{font-size:12px;color:var(--sub);margin-top:3px;word-break:break-all}
+  .empty{background:#fff;border:1px dashed var(--line);border-radius:14px;padding:22px 16px;text-align:center;color:var(--sub);font-size:13.5px}
+  .foot{margin-top:26px;border-top:1px solid var(--line);padding-top:14px;color:var(--sub);font-size:12px;line-height:1.7}
+  .foot b{color:var(--ink)}
+  .src a{color:var(--brand2);text-decoration:none;border-bottom:1px dotted var(--brand2)}
+  .src-row{display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-bottom:1px dotted #eef0f3}
+  .pairs .row{border-top:0;padding:7px 0}
+  .pairs .to{font-size:13.5px}
+  .pairs .from{color:var(--sub);font-size:13px}
+  .to-arrow{color:var(--sub);margin:0 6px}
+  .tier{font-size:11px;font-weight:700;padding:1px 6px;border-radius:5px;color:#fff;white-space:nowrap}
+  .tier.t1{background:#c0392b}
+  .tier.t2{background:#d97a1e}
+  .tier.t3{background:#4a6fa5}
+  .tier.t4{background:#8892a0}
+  .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .tag{font-size:11.5px;padding:1px 6px;border-radius:5px;background:#f2f4f7;color:#455264;border:1px solid #e3e6eb}
+  .tag.h{background:#eef6f1;color:#256b46;border-color:#d3e8dc}
+  .pnote{font-size:12px;color:#5a6472;margin-top:4px}
+  .mx{margin-top:6px;background:#fafbfc;border:1px solid #eef0f3;border-radius:8px;padding:5px 8px}
+  .mx>div{display:flex;gap:8px;font-size:12px;line-height:1.7}
+  .mx .lb{flex:0 0 76px;color:#8892a0}
+  .mx .vl{flex:1;color:#3a4350;word-break:break-word}
+  .kpis{display:flex;gap:6px;margin-top:8px}
+  .kpi{flex:1;min-width:0;background:linear-gradient(#fbfdff,#f5f9fd);border:1px solid #e1eaf3;border-radius:8px;padding:7px 9px 6px}
+  .kv{font-size:16px;font-weight:700;color:#1f4e79;line-height:1.25;word-break:break-word}
+  .kl{font-size:11px;color:#7f8b99;margin-top:3px}
+  .kr{font-size:10.5px;color:#9aa5b1;margin-top:1px;line-height:1.4}
+  .dfilter{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+  .dfchip{font-size:12px;padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:#5b6470;cursor:pointer}
+  .dfchip.on{background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+  .dfchip .n{opacity:.65;margin-left:3px}
+  .srcbox{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+  .srcbox summary{cursor:pointer;font-size:12.5px;color:var(--brand);outline:0}
+  .srcbox p{font-size:12px;color:var(--sub);margin:9px 0 6px;line-height:1.6}
+  .chain{margin:0 0 10px;font-size:12.5px;color:#4a5563;background:#f7f9fb;border:1px solid var(--line);
+    border-radius:8px;padding:7px 9px;line-height:1.7}
+  .chain .cl{font-size:11px;color:#fff;background:#9aa4b2;border-radius:4px;padding:0 4px;margin-right:2px}
+  .chain b{color:var(--ink);font-size:13px}
+  .chain .cx{color:#98a1ad;font-size:12px}
+  .basis{margin-top:6px;font-size:12px;line-height:1.55;color:#5b6470;border-left:2px solid #d8dee7;padding-left:7px}
+  .basis b{color:#8a6d3b;font-weight:600}
+  .rubric{margin:0 0 12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+  .rubric summary{cursor:pointer;font-size:12.5px;color:var(--brand);outline:0}
+  .rb-t{font-size:12px;font-weight:700;color:#3a4350;margin:10px 0 4px}
+  .rb-row{display:flex;gap:8px;font-size:12px;line-height:1.6;padding:2px 0;color:#5b6470}
+  .rb-row b{flex:0 0 62px;color:#1a1d24}
+  .rb-note{font-size:11.5px;color:#98a1ad;margin-top:10px;line-height:1.6;border-top:1px dashed var(--line);padding-top:8px}
+  .rb-tip{font-size:11.5px;color:#5b6470;line-height:1.6;margin:9px 0 2px;padding:6px 9px;background:#f7f9fb;border-radius:6px}
+  .rb-tip b{color:#8a6d3b}
+  .hidden{display:none}
+  .loading{padding:30px;text-align:center;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>上海学区速查</h1>
+    <div class="sub">输入小区名或门牌地址，查对口小学与初中 · 数据取自各区教育局官方公示，每日自动更新</div>
+  </header>
+
+  <div id="loading" class="loading">正在加载数据…</div>
+
+  <div id="app" class="hidden">
+    <div class="tabs">
+      <div class="tab on" data-tab="c">小区查学校</div>
+      <div class="tab" data-tab="p">小学查对口初中</div>
+    </div>
+
+    <div id="panel-c">
+      <div class="searchbox">
+        <input id="q" type="search" placeholder="如：联洋年华 / 爱博四村 / 博兴路1185弄" autocomplete="off">
+        <button class="clear" id="clr">清空</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="hint">输入小区名或门牌，<b>一次就给出「小学 → 对口初中」完整链路</b>，每所学校都带梯队、中考高分段、市重点率、特色标签。<br><b>小区重名怎么办</b>：命中多个区时，结果上方会出现区标签（如「浦东新区 1 · 闵行区 1」），点一下只看该区。已覆盖：<b id="cov-txt">—</b>。其余区按学籍或居委划片，官方未公开小区级对应。</div>
+      <div class="dfilter hidden" id="dfilter"></div>
+      <div class="meta-row"><span class="count" id="cnt"></span><span class="count" id="tip"></span></div>
+      <details class="rubric">
+        <summary>「一／二／三梯队」是按什么指标定的？点开看口径</summary>
+        <div id="rubric-body"></div>
+      </details>
+      <div id="out"></div>
+    </div>
+
+    <div id="panel-p" class="hidden">
+      <div class="searchbox">
+        <input id="qp" type="search" placeholder="小学名或初中名：洵阳路小学 / 格致初级中学" autocomplete="off">
+        <button class="clear" id="clrp">清空</button>
+      </div>
+      <div class="hint">这里查「某所小学有哪些对口初中」（也可输入初中名反向查）。想按小区查整条链路，用第一个标签页即可。</div>
+      <div class="meta-row"><span class="count" id="cntp"></span></div>
+      <div id="outp"></div>
+    </div>
+
+    <div class="foot">
+      <details class="srcbox">
+        <summary>数据来源与原文链接（各区当年公示）</summary>
+        <p>小区–学校对应关系直接取自各区教育局当年公示，原文链接如下；本项目只做结构化整理，不改写口径。共收录 <span id="stat"></span> · 数据更新于 <span id="ts"></span></p>
+        <div id="src-list" class="src"></div>
+      </details>
+      <p><b>学校等级与特色怎么来的</b><br>
+        标签分两类：<b>梯队</b>（一梯队～四梯队）是家长社群与教育自媒体依据中考高分段、市重点录取率、升学口碑的民间汇总口径，上海市教委与各区教育局<b>从不发布义务教育阶段学校排名</b>，故不存在官方等级；<b>特色标签</b>只取学校官网、区教育局公示与公开报道里可核实的内容（如「建平教育集团」「市艺术特色校」「气象科普」）。仅覆盖部分热点学校，未收录的不代表学校不好。</p>
+      <p><b>重要提示</b><br>
+        划片范围每年微调，录取还受「人户一致顺位、入户年限、五年一户、学位是否被占用」影响；本工具仅作信息速查，<b>不能作为入学承诺</b>，签约前请以区教育局当年公示与学校招生告示为准。</p>
+      <p>共收录 <span id="stat2"></span> · 数据更新于 <span id="ts2"></span></p>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = { D: [], P: [], meta: null, PR: null, PRc: new Map() };
+let curD = '';
+
+const TIER_LABEL = {1:'一梯队',2:'二梯队',3:'三梯队',4:'四梯队'};
+
+function prof(name){
+  if(!state.PR) return null;
+  const b = norm(name);
+  if(state.PRc.has(b)) return state.PRc.get(b);
+  let best = null;
+  for(const s of state.PR.schools){
+    if(b.includes(s.k)){ if(!best || s.k.length > best.k.length) best = s; }
+  }
+  state.PRc.set(b, best);
+  return best;
+}
+
+const KPI_RE = [/700 ?分以上|700\+/, /市重点率|市重率/, /最高分/, /参考人数|中考人数/];
+
+function kpiOf(p){
+  const out = [];
+  for(const re of KPI_RE){
+    const m = (p.metrics || []).find(x => re.test(x[0]) && !out.some(o => o[0] === x[0]));
+    if(!m) continue;
+    const val = m[1];
+    const main = val.split(/[，,（(]/)[0].trim();
+    const rest = val.slice(main.length).replace(/^[，,（(]/,'').replace(/[）)]$/,'').trim();
+    out.push([m[0], main, rest]);
+    if(out.length === 3) break;
+  }
+  return out;
+}
+
+function pBlock(name){
+  const p = prof(name);
+  if(!p) return { tier:'', html:'' };
+  const tier = p.tier ? `<span class="tier t${p.tier}">${TIER_LABEL[p.tier]}</span>` : '';
+  const basis = p.basis ? `<div class="basis"><b>档位依据</b>　${esc(p.basis)}</div>` : '';
+  const tags = (p.tags && p.tags.length)
+    ? `<div class="tags">${p.tags.map(x=>`<span class="tag">${esc(x)}</span>`).join('')}</div>` : '';
+  const kpis = kpiOf(p);
+  const kpiHtml = kpis.length
+    ? `<div class="kpis">${kpis.map(k=>`<div class="kpi"><div class="kv">${esc(k[1])}</div><div class="kl">${esc(k[0])}</div>${k[2]?`<div class="kr">${esc(k[2])}</div>`:''}</div>`).join('')}</div>` : '';
+  const restMetrics = (p.metrics || []).filter(m => !kpis.some(k => k[0] === m[0]));
+  const mx = restMetrics.length
+    ? `<div class="mx">${restMetrics.map(m=>`<div><span class="lb">${esc(m[0])}</span><span class="vl">${esc(m[1])}</span></div>`).join('')}</div>` : '';
+  const note = p.note ? `<div class="pnote">${esc(p.note)}</div>` : '';
+  return { tier, html: basis + tags + kpiHtml + mx + note };
+}
+
+function renderRubric(){
+  const el = $('#rubric-body');
+  if(!el) return;
+  const m = (state.PR && state.PR.meta) || {};
+  const sec = (t, rows) => !rows ? '' :
+    `<div class="rb-t">${t}</div>` + rows.map(r=>`<div class="rb-row"><b>${esc(r[0])}</b><span>${esc(r[1])}</span></div>`).join('');
+  el.innerHTML =
+    `<div class="rb-tip">每所学校下方「档位依据」里标的 <b>顶格／二档／三档</b>，对应下表规则的达标、中上、中等三档。</div>` +
+    sec('初中：看中考结果', m.tier_rule_junior) +
+    sec('小学：不参加中考，改看择校与热度', m.tier_rule_primary) +
+    `<div class="rb-note">${esc(m.disclaimer || '')}</div>`;
+}
+
+function juniorOf(sch){
+  const b = norm(sch);
+  const hit = state.P.find(p=>{
+    const a = norm(p[1]);
+    return a === b || a.includes(b) || b.includes(a);
+  });
+  return hit ? hit[2] : null;
+}
+
+
+const $ = s => document.querySelector(s);
+const norm = s => (s||'').replace(/\s+/g,'').replace(/[（(][^）)]*[）)]/g,'').trim();
+const rawNorm = s => (s||'').replace(/\s+/g,'').trim();
+
+function score(name, addr, q){
+  const n = rawNorm(name), nb = norm(name), a = rawNorm(addr).replace(/、/g,'|');
+  if(!q) return -1;
+  if(n === q) return 100;
+  if(nb === q) return 96;
+  if(n.startsWith(q)) return 90;
+  if(nb.startsWith(q)) return 86;
+  if(n.includes(q)) return 80;
+  if(q.includes(n) && n.length >= 3) return 70;
+  if(a.includes(q)) return 60;
+  if(nb.includes(q) && q.length >= 3) return 50;
+  return -1;
+}
+
+function group(hits){
+  const g = new Map();
+  for(const h of hits){
+    const [d,s,c,sch,lv,addr,note] = h.it;
+    const key = d + '|' + c;
+    if(!g.has(key)) g.set(key, {d, s, c, sc:0, rows:[]});
+    const it = g.get(key);
+    it.sc = Math.max(it.sc, h.sc);
+    it.rows.push({sch, lv, addr, note});
+  }
+  return [...g.values()].sort((x,y)=> y.sc - x.sc || x.c.length - y.c.length);
+}
+
+function esc(s){ return (s||'').replace(/[&<>"]/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m])); }
+
+function renderCommunity(q){
+  const out = $('#out'), cnt = $('#cnt'), tip = $('#tip'), fb = $('#dfilter');
+  if(!q){ out.innerHTML=''; cnt.textContent=''; tip.textContent=''; curD=''; fb.innerHTML=''; fb.classList.add('hidden'); return; }
+  const qn = rawNorm(q);
+  const hits = [];
+  for(const it of state.D){
+    const sc = score(it[2], it[5]||'', qn);
+    if(sc >= 0) hits.push({it, sc});
+  }
+  cnt.textContent = `命中 ${hits.length} 条记录`;
+  if(!hits.length){
+    out.innerHTML = `<div class="empty">没有匹配「${esc(q)}」的记录。<br>可试试小区全名、去掉「小区／花园」后缀，或只输入路名与门牌（如 <b>博兴路1185弄</b>）。<br>也可能是该区未公开小区级对口数据。</div>`;
+    tip.textContent=''; fb.innerHTML=''; fb.classList.add('hidden');
+    return;
+  }
+  const allGroups = group(hits);
+  cnt.textContent = `${allGroups.length} 处地址 · ${hits.length} 条记录`;
+  const ds = [...new Set(allGroups.map(g=>g.d))];
+  if(curD && !ds.includes(curD)) curD = '';
+
+  if(ds.length > 1){
+    const chip = (d, label, n, on) =>
+      `<span class="dfchip${on?' on':''}" data-d="${esc(d)}">${esc(label)}<span class="n">${n}</span></span>`;
+    fb.innerHTML = chip('', '全部', allGroups.length, !curD) +
+      ds.map(d => chip(d, d, allGroups.filter(g=>g.d===d).length, curD===d)).join('');
+    fb.classList.remove('hidden');
+  } else {
+    fb.innerHTML=''; fb.classList.add('hidden');
+  }
+
+  const groups = (curD ? allGroups.filter(g=>g.d===curD) : allGroups).slice(0, 40);
+  tip.textContent = groups.length === 40 && allGroups.length > 60 ? '仅展示最相关内容' : '';
+  out.innerHTML = groups.map(g=>{
+    const rows = g.rows.sort((a,b)=> a.lv - b.lv);
+    const pRow = rows.find(r=>r.lv===0), jRow = rows.find(r=>r.lv===1);
+    const jName = jRow ? jRow.sch : (pRow ? juniorOf(pRow.sch) : null);
+    const badge = (!pRow && jRow) ? '<span class="badge g">仅初中</span>' : '';
+    const chain = (pRow || (!jRow && jName)) ? `<div class="chain">
+        <span class="cl">小学</span> ${pRow?`<b>${esc(pRow.sch)}</b>`:'<span class="cx">该小区未在小学地段表出现</span>'}
+        <span class="to-arrow">→</span>
+        <span class="cl">初中</span> ${jName?`<b>${esc(jName)}</b>${jRow?'':'<span class="cx">（按对口方案）</span>'}`:'<span class="cx">该小区未出现在当年的初中地段公示中</span>'}
+      </div>` : '';
+    const body = rows.map(r=>{
+      const pb = pBlock(r.sch);
+      return `
+      <div class="row">
+        <span class="lv ${r.lv===0?'p':'j'}">${r.lv===0?'小学':'初中'}</span>
+        <div style="flex:1;min-width:0">
+          <div class="sch">${esc(r.sch)} ${pb.tier}</div>
+          ${pb.html}
+          ${r.note?`<div class="note">${esc(r.note)}</div>`:''}
+          ${r.addr?`<div class="addr">对口：${esc(r.addr)}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
+    return `<div class="card">
+      <h3>${esc(g.c)} <span class="badge">${esc(g.d)}</span>${badge}</h3>
+      ${g.s?`<div class="loc">${esc(g.d)} · ${esc(g.s)}</div>`:`<div class="loc">${esc(g.d)}</div>`}
+      ${chain}
+      ${body}
+    </div>`;
+  }).join('');
+}
+
+function renderPairs(q){
+  const out = $('#outp'), cnt = $('#cntp');
+  if(!q){ out.innerHTML=''; cnt.textContent=''; return; }
+  const qn = rawNorm(q);
+  // 小学名、初中名都能搜：输入小学看对口初中，输入初中看有哪些对口小学
+  const hits = state.P.filter(p=>
+    rawNorm(p[1]).includes(qn) || qn.includes(rawNorm(p[1])) ||
+    rawNorm(p[2]).includes(qn) || qn.includes(rawNorm(p[2]))
+  );
+  cnt.textContent = `匹配 ${hits.length} 条`;
+  if(!hits.length){
+    out.innerHTML = `<div class="empty">没有匹配「${esc(q)}」的小学。试试全名，或只输入关键字（如「洵阳」「格致」）。</div>`;
+    return;
+  }
+  out.innerHTML = hits.slice(0,60).map(p=>{
+    const cb = pBlock(p[2]);
+    return `
+    <div class="card pairs">
+      <h3>${esc(p[1])} <span class="badge">${esc(p[0])}</span></h3>
+      <div class="row"><div style="flex:1">
+        <div class="to"><span class="from">对口初中</span><span class="to-arrow">→</span><b>${esc(p[2])}</b>${cb.tier}</div>
+        ${cb.html}
+        ${p[3]?`<div class="addr">${esc(p[3])}</div>`:''}
+      </div></div>
+    </div>`;
+  }).join('');
+}
+
+function boot(){
+  document.querySelectorAll('.tab').forEach(t=>{
+    t.onclick = () => {
+      document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+      t.classList.add('on');
+      $('#panel-c').classList.toggle('hidden', t.dataset.tab !== 'c');
+      $('#panel-p').classList.toggle('hidden', t.dataset.tab !== 'p');
+    };
+  });
+
+  let timer;
+  $('#q').addEventListener('input', e=>{
+    clearTimeout(timer);
+    const v = e.target.value;
+    timer = setTimeout(()=>renderCommunity(v), 240);
+  });
+  $('#qp').addEventListener('input', e=>{
+    clearTimeout(timer);
+    const v = e.target.value;
+    timer = setTimeout(()=>renderPairs(v), 240);
+  });
+  $('#clr').onclick = ()=>{ $('#q').value=''; curD=''; renderCommunity(''); $('#q').focus(); };
+  $('#clrp').onclick = ()=>{ $('#qp').value=''; renderPairs(''); $('#qp').focus(); };
+  $('#dfilter').onclick = e=>{
+    const c = e.target.closest('.dfchip');
+    if(!c) return;
+    curD = c.getAttribute('data-d') || '';
+    renderCommunity($('#q').value);
+  };
+
+  const HOT = ['联洋年华','碧云新天地','爱博四村','航华四村','莘松三村','康桥半岛','金桥湾','荷三小区'];
+  $('#chips').innerHTML = HOT.map(h=>`<span class="chip">${h}</span>`).join('');
+  $('#chips').onclick = e=>{
+    if(e.target.classList.contains('chip')){ $('#q').value = e.target.textContent; renderCommunity(e.target.textContent); }
+  };
+
+  const districts = [...new Set(state.D.map(d=>d[0]))];
+  $('#cov-txt').textContent = districts.join('、');
+  const cpEl = $('#cov-pair');
+  if(cpEl) cpEl.textContent = [...new Set(state.P.map(p=>p[0]))].join('、') || '—';
+  const statTxt = `小区/地址 ${new Set(state.D.map(d=>d[2])).size} 个、记录 ${state.D.length} 条、小学对口 ${state.P.length} 条`;
+  const tsTxt = state.meta.generated_at ? state.meta.generated_at.replace('T',' ').slice(0,16) : '—';
+  ['#stat','#stat2'].forEach(s=>{ const el=$(s); if(el) el.textContent = statTxt; });
+  ['#ts','#ts2'].forEach(s=>{ const el=$(s); if(el) el.textContent = tsTxt; });
+
+  $('#src-list').innerHTML = (state.meta.sources||[]).map(s=>{
+    if(!s.url) return '';
+    const d = s.level === null ? '对口方案' : (s.level === 0 ? '小学地段' : '初中地段');
+    return `<div class="src-row"><a href="${s.url}" target="_blank" rel="noopener">${s.district} ${s.year} ${d}</a><span>${s.rows||0} 行</span></div>`;
+  }).join('');
+
+  renderRubric();
+
+  $('#loading').classList.add('hidden');
+  $('#app').classList.remove('hidden');
+
+  // 支持 ?q=联洋年华 直接定位（方便分享某小区的查询结果）
+  const pre = new URLSearchParams(location.search).get('q');
+  if(pre){ $('#q').value = pre; renderCommunity(pre); }
+}
+
+Promise.all([
+  fetch('./data/schools.json', {cache:'no-store'})
+    .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); }),
+  fetch('./data/profiles.json', {cache:'no-store'})
+    .then(r=> r.ok ? r.json() : null)
+    .catch(()=> null)
+])
+  .then(([d, p])=>{
+    state.D = d.items || [];
+    state.P = d.pairs || [];
+    state.meta = d;
+    state.PR = p;
+    boot();
+  })
+  .catch(err=>{
+    $('#loading').innerHTML = `数据加载失败：${esc(err.message)}<br><small>请确认 data/schools.json 存在（GitHub Pages 需与该页面同仓）。</small>`;
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: 每日更新学区数据
+
+on:
+  schedule:
+    # 每天 UTC 01:00 = 北京时间 09:00，避开官网夜间维护
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: 抓取并解析官方公示
+        run: python scripts/fetch_data.py
+
+      - name: 有变化则提交
+        run: |
+          git config user.name  'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [ -n "$(git status --porcelain data/)" ]; then
+            git add data/
+            git commit -m "chore(data): 自动更新学区数据 $(date -u '+%Y-%m-%d %H:%M UTC')"
+            git push
+          else
+            echo "数据无变化，跳过提交"
+          fi
