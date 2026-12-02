@@ -64,6 +64,45 @@
 
 因此「每日更新」的实际含义是：官网有新公告时自动跟进；没有变化时不做任何提交（commit 记录不会刷屏）。
 
+## 对外提供数据接口
+
+部署到 GitHub Pages 后，这两个 URL 就是**只读 JSON 接口**，别的网站、小程序、脚本都可直接 `GET`：
+
+```
+https://<用户名>.github.io/shanghai-school-lookup/data/schools.json
+https://<用户名>.github.io/shanghai-school-lookup/data/profiles.json
+```
+
+- GitHub Pages 默认返回 `Access-Control-Allow-Origin: *`，浏览器跨域 `fetch` 不会报 CORS；
+- 数据随每日 Actions 自动更新，无需额外服务器；若需要 CDN 加速，可把 URL 换成 `https://cdn.jsdelivr.net/gh/<用户名>/shanghai-school-lookup@main/data/schools.json`（注意 CDN 有缓存延迟）。
+
+`schools.json` 的结构：
+
+```jsonc
+{
+  "generated_at": "2026-12-02T09:45:45+08:00",
+  "sources": [ /* 各区公示来源与抓取状态 */ ],
+  "items": [
+    ["浦东新区", "潍坊新村街道", "联洋年华", "进才实验小学", 0, "博兴路1185弄", ""]
+  ],
+  "pairs": [
+    ["黄浦区", "曹光彪小学", "格致初级中学"]
+  ]
+}
+```
+
+`items` 是位置数组：`[区, 街道, 小区, 学校, 层级, 门牌, 备注]`，层级 `0` = 小学、`1` = 初中；`pairs` 是 `[区, 小学, 初中]`。`profiles.json` 为 `{ meta, schools: [{ k, tier, tags, basis, metrics, note }] }`，按 `k` 做校名包含匹配。
+
+调用示例：
+
+```js
+const base = 'https://<用户名>.github.io/shanghai-school-lookup/data';
+const { items, pairs } = await fetch(`${base}/schools.json`).then(r => r.json());
+const hit = items.filter(row => row[2].includes('联洋年华') || (row[5] || '').includes('联洋年华'));
+```
+
+**限制**：GitHub Pages 只有静态文件，不能原生提供 `?q=小区名` 这种服务端查询接口。页面上的 `index.html?q=联洋年华` 是浏览器下载完 JSON 后在前端过滤的结果；外部调用方也需要自行过滤。若确实要“传参数返回 JSON”的接口，可在 Cloudflare Workers（免费额度）里放一个几十行的脚本，从上面的 URL 拉取数据并复用同一套匹配逻辑，我可以继续帮你写。
+
 ## 首次发布（3 步）
 
 1. 在 GitHub 新建一个 **Public** 仓库（建议名 `shanghai-school-lookup`），**不要**勾选自动创建 README、不要加 .gitignore。
